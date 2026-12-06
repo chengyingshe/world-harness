@@ -119,3 +119,12 @@ def test_concurrent_tick_matches_serial_trace():
             await execute(i)
         assert concurrent == results
     asyncio.run(run())
+
+
+def test_distance_transform_matches_exact_manhattan_at_every_cell():
+    from world_harness.grid import WorldGrid
+    for width, height in ((1, 9), (9, 1), (21, 17), (3, 4)):
+        goals = {(0, 0), (width // 2, height // 2), (width - 1, height - 1)}
+        values = WorldGrid._heuristic_cells(goals, width, height)
+        assert list(values) == [min(abs(x - gx) + abs(y - gy) for gx, gy in goals)
+                                for y in range(height) for x in range(width)]
