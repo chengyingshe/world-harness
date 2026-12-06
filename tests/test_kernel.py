@@ -120,11 +120,15 @@ def test_concurrent_tick_matches_serial_trace():
         assert concurrent == results
     asyncio.run(run())
 
-
-def test_distance_transform_matches_exact_manhattan_at_every_cell():
+def test_components_skip_only_unreachable_goal_sets():
     from world_harness.grid import WorldGrid
-    for width, height in ((1, 9), (9, 1), (21, 17), (3, 4)):
-        goals = {(0, 0), (width // 2, height // 2), (width - 1, height - 1)}
-        values = WorldGrid._heuristic_cells(goals, width, height)
-        assert list(values) == [min(abs(x - gx) + abs(y - gy) for gx, gy in goals)
-                                for y in range(height) for x in range(width)]
+    width, height = 9, 9
+    world = {'width': width, 'height': height, 'layers': {
+        'collision': [[False] * width for _ in range(height)],
+        'terrain': [['water' if x == 4 else 'soil' for x in range(width)] for _ in range(height)],
+    }}
+    grid = WorldGrid(lambda: world, lambda a: 'soil', bool,
+                     address_aliases={}, default_sector='soil')
+    assert grid.find_path((3, 4), [(5, 4)]) == []
+    assert grid.find_path((3, 4), [(5, 4)], {'swims': True}) == [[4, 4], [5, 4]]
+    assert grid.find_path((3, 4), [(5, 4), (2, 4)]) == [[2, 4]]
