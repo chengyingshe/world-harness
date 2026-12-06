@@ -1,0 +1,16 @@
+name: Feature request
+description: Propose a kernel mechanism or hook
+labels: enhancement
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What mechanism is missing, and why it belongs in the kernel rather than in host policy.
+    validations:
+      required: true
+  - type: textarea
+    id: determinism
+    attributes:
+      label: Determinism impact
+      description: How the proposal preserves byte-identical trajectories for existing hosts.

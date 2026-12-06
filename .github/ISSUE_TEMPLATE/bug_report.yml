@@ -1,0 +1,23 @@
+name: Bug report
+description: Report a kernel defect (wrong result, nondeterminism, crash)
+labels: bug
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Expected vs actual behavior. For trajectory divergence, include seed, map and the differing path.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: world-harness version / commit
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+    validations:
+      required: true
