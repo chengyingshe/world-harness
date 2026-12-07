@@ -1,11 +1,4 @@
-"""Example assembly: decision coroutine and independent movement cadence."""
-import asyncio
+"""Deprecated compatibility imports; use the host assembly example instead."""
+from .examples.host_assembly import schedule_movement, start_decisions
 
-
-def start_decisions(loop):
-    return asyncio.create_task(loop())
-
-
-def schedule_movement(scheduler, advance, *, seconds, job_id):
-    return scheduler.add_job(advance, 'interval', seconds=seconds, id=job_id,
-                             max_instances=1, coalesce=True)
+__all__ = ['start_decisions', 'schedule_movement']
