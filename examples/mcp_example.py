@@ -1,5 +1,9 @@
 """In-process MCP demonstration and an example HostAdapter factory."""
 import asyncio
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 import json
 
 from world_harness import AsyncioLock, MemoryEventBus, MemorySnapshotStore, RngService, TickContext, TickEngine
