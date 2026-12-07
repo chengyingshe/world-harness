@@ -65,10 +65,10 @@ def test_snapshot_write_order_atomicity_and_recovery(point):
         async def load(pool):
             return db.copy()
 
-        async def get(key=None):
-            return cached
+        async def get(*, default=None):
+            return cached if cached is not None else default
 
-        async def delete(key):
+        async def invalidate():
             nonlocal cached
             order.append('invalidate')
             cached = None
@@ -83,7 +83,7 @@ def test_snapshot_write_order_atomicity_and_recovery(point):
             if point == 'after_publish':
                 raise Crash
 
-        cache = SimpleNamespace(key='snapshot', redis=SimpleNamespace(get=get, delete=delete), get=get, save=save)
+        cache = SimpleNamespace(get=get, invalidate=invalidate, save=save)
         store = RedisPostgresSnapshotStore(SimpleNamespace(acquire=acquire), cache, load, write)
         if point:
             with pytest.raises(Crash):
