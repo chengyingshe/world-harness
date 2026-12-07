@@ -9,6 +9,23 @@ from functools import lru_cache
 from typing import Any, Iterable
 
 
+PATH = 'path'
+TILE = 'tile'
+POSITION = 'pos'
+PATH_STARTED_AT = 'pathStartedAt'
+SPEED = 'speed'
+FACING = 'facing'
+
+
+def _movement_defaults(tile=None, started_at=0):
+    tile = [0, 0] if tile is None else tile
+    return {TILE: tile, PATH: [], PATH_STARTED_AT: started_at, SPEED: 2.5,
+            FACING: 'right', POSITION: [float(v) for v in tile]}
+
+
+_DEFAULT_MOVEMENT = _movement_defaults()
+
+
 def arrived_routes(snapshot, agents, moving_ids, advance_movement):
     for agent_id in moving_ids:
         own, agent = snapshot.get(str(agent_id)), agents.get(agent_id)
@@ -35,15 +52,15 @@ def movement_position(tile: Iterable[float], path: list[list[int]], started_at_m
 
 def advance_movement(state: dict[str, Any], now_ms: float | None = None) -> bool:
     """Advance persisted path anchor; return True once destination is reached."""
-    path=state.get("path") or []
+    path=state.get(PATH) or []
     if not path:
-        state["pos"]=[float(v) for v in state.get("tile",[0,0])]; return True
+        state[POSITION]=[float(v) for v in state.get(TILE, _DEFAULT_MOVEMENT[TILE])]; return True
     now_ms=now_ms if now_ms is not None else time.time()*1000
-    pos,consumed=movement_position(state.get("tile",[0,0]),path,state.get("pathStartedAt",now_ms),state.get("speed",2.5),now_ms)
-    state["pos"]=pos
+    pos,consumed=movement_position(state.get(TILE, _DEFAULT_MOVEMENT[TILE]),path,state.get(PATH_STARTED_AT,now_ms),state.get(SPEED, _DEFAULT_MOVEMENT[SPEED]),now_ms)
+    state[POSITION]=pos
     if consumed:
-        state["tile"]=list(path[consumed-1]); state["path"]=path[consumed:]; state["pathStartedAt"]=now_ms
-    return not state.get("path")
+        state[TILE]=list(path[consumed-1]); state[PATH]=path[consumed:]; state[PATH_STARTED_AT]=now_ms
+    return not state.get(PATH)
 
 class WorldGrid:
     advance_movement = staticmethod(advance_movement)
@@ -247,25 +264,26 @@ class WorldGrid:
 
     def start_path(self, state: dict[str, Any], goals: Iterable[Iterable[int]], agent: dict[str, Any], now_ms: float | None = None) -> list[list[int]]:
         advance_movement(state,now_ms)
-        start=state.get("pos") or state.get("tile") or [0,0]
+        start=state.get(POSITION) or state.get(TILE) or _DEFAULT_MOVEMENT[TILE]
         anchor=self.nearest_walkable(start,agent)
         route=self.find_path(anchor or start,goals,agent)
-        state["tile"]=list(anchor or start); state["pos"]=[float(v) for v in state["tile"]]; state["path"]=route
-        state["pathStartedAt"]=now_ms if now_ms is not None else time.time()*1000; state.setdefault("speed",2.5)
-        if route: state["facing"]="right" if route[0][0]>=state["tile"][0] else "left"
+        state[TILE]=list(anchor or start); state[POSITION]=[float(v) for v in state[TILE]]; state[PATH]=route
+        state[PATH_STARTED_AT]=now_ms if now_ms is not None else time.time()*1000; state.setdefault(SPEED, _DEFAULT_MOVEMENT[SPEED])
+        if route: state[FACING]="right" if route[0][0]>=state[TILE][0] else "left"
         return route
 
     def spawn_state(self, agent: dict[str, Any], rng: random.Random | None = None) -> dict[str, Any]:
         sector=self.sector_of(agent) or self.default_sector
         tile=self.random_tile_in_arena(sector,"rest",agent,rng) or list(self.nearest_walkable([2,2], agent) or [2,2])
-        return {"worldVersion": self.world_map()["version"], "tile":tile,"path":[],"pathStartedAt":int(time.time()*1000),"speed":2.5,"facing":"right","pos":[float(tile[0]),float(tile[1])]}
+        return {'worldVersion': self.world_map()['version'],
+                **_movement_defaults(tile, int(time.time() * 1000))}
 
 
     def snapshot_needs_migration(self, state: dict[str, Any], agent: dict[str, Any]) -> bool:
         """A map-version change respawns movement only; agent state remains intact."""
         if state.get("worldVersion") != self.world_map()["version"]:
             return True
-        tile = state.get("tile") or state.get("pos") or [-1, -1]
+        tile = state.get(TILE) or state.get(POSITION) or [-1, -1]
         try:
             return not (0 <= float(tile[0]) < self.world_map()["width"] and 0 <= float(tile[1]) < self.world_map()["height"])
         except (TypeError, ValueError, IndexError):
