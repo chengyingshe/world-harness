@@ -23,7 +23,7 @@ from .snapshot import (
     RedisSnapshotStore,
     SnapshotStore,
 )
-from .tick import TickContext, TickEngine
+from .tick import AsyncioLock, Lock, RedisLock, TickContext, TickEngine
 from .types import Event, GameTime, Snapshot, Tile
 
 __all__ = [
@@ -33,6 +33,9 @@ __all__ = [
     "Registry",
     "TickEngine",
     "TickContext",
+    "Lock",
+    "AsyncioLock",
+    "RedisLock",
     "EventBus",
     "RedisSnapshotStore",
     "MemorySnapshotStore",

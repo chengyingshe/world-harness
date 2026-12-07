@@ -9,7 +9,7 @@ import pytest
 from world_harness.clock import WorldClock
 from world_harness.rng import RngService
 from world_harness.snapshot import MemorySnapshotStore, RedisPostgresSnapshotStore
-from world_harness.tick import TickContext, TickEngine, window_status
+from world_harness.tick import AsyncioLock, TickContext, TickEngine, window_status
 
 
 def test_seed_and_clock():
@@ -100,9 +100,18 @@ def test_snapshot_write_order_atomicity_and_recovery(point):
     asyncio.run(run())
 
 
-def test_concurrent_tick_matches_serial_trace():
+@pytest.mark.parametrize("legacy", [False, True])
+def test_concurrent_tick_matches_serial_trace(legacy):
     async def run():
-        engine = TickEngine(SimpleNamespace(lock=lambda *a, **k: lock), 'world')
+        async def execute_noop():
+            pass
+
+        calls = []
+        def redis_lock(key, **options):
+            calls.append((key, options))
+            return lock
+        engine = (TickEngine(redis=SimpleNamespace(lock=redis_lock), lock_key='world')
+                  if legacy else TickEngine(lock=AsyncioLock()))
         results = []
         async def execute(value):
             async def prepare(ctx):
@@ -118,6 +127,10 @@ def test_concurrent_tick_matches_serial_trace():
         for i in range(10):
             await execute(i)
         assert concurrent == results
+        if legacy:
+            await engine.run(1, lambda: execute_noop())
+            assert calls[:-1] == [('world', dict(timeout=360, blocking_timeout=20))] * 20
+            assert calls[-1] == ('world', dict(timeout=20, blocking_timeout=20))
     asyncio.run(run())
 
 def test_components_skip_only_unreachable_goal_sets():
