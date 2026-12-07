@@ -63,12 +63,17 @@ class WorldGrid:
 
     def safe_destination(self, tile: Iterable[float]) -> bool:
         x, y = tile
-        world = self.world_map()
+        return self._safe_destination(x, y, self.world_map())
+
+    @staticmethod
+    def _safe_destination(x, y, world):
         return 2 <= x < world["width"] - 2 and 2 <= y < world["height"] - 2
 
 
     def is_walkable(self, x: int, y: int, agent: dict[str, Any] | None = None) -> bool:
-        world = self.world_map()
+        return self._is_walkable(x, y, agent, self.world_map())
+
+    def _is_walkable(self, x, y, agent, world):
         if not (0 <= x < world["width"] and 0 <= y < world["height"]): return False
         if world["layers"]["collision"][y][x]: return False
         return world["layers"]["terrain"][y][x] != "water" or self.water_allowed(agent)
@@ -80,26 +85,30 @@ class WorldGrid:
     def interact_tiles(self, object_id: str) -> list[list[int]]:
         return self.world_map()["objects"].get(object_id, {}).get("interactTiles", [])
 
-    def nearest_walkable(self, tile: Iterable[float], agent: dict[str, Any] | None = None) -> tuple[int,int] | None:
+    def nearest_walkable(self, tile: Iterable[float], agent: dict[str, Any] | None = None, max_radius: int = 121) -> tuple[int,int] | None:
+        """Search rings strictly inside max_radius (default: through radius 120)."""
+        return self._nearest_walkable(tile, agent, self.world_map(), max_radius)
+
+    def _nearest_walkable(self, tile, agent, world, max_radius=121):
         x,y=(int(round(float(v))) for v in tile)
-        if self.is_walkable(x,y,agent): return x,y
-        for radius in range(1, 121):
+        if self._is_walkable(x,y,agent,world): return x,y
+        for radius in range(1, max_radius):
             for dx in range(-radius, radius+1):
                 for p in ((x+dx,y-radius),(x+dx,y+radius)):
-                    if self.is_walkable(*p,agent): return p
+                    if self._is_walkable(*p,agent,world): return p
             for dy in range(-radius+1,radius):
                 for p in ((x-radius,y+dy),(x+radius,y+dy)):
-                    if self.is_walkable(*p,agent): return p
+                    if self._is_walkable(*p,agent,world): return p
         return None
 
     def find_path(self, start: Iterable[float], goal_tiles: Iterable[Iterable[int]], agent: dict[str, Any] | None = None) -> list[list[int]]:
         """Return four-direction A* route excluding start and including reached goal."""
-        origin = self.nearest_walkable(start, agent)
+        world = self.world_map()
+        origin = self._nearest_walkable(start, agent, world)
         goals = {tuple(map(int,g)) for g in goal_tiles if len(g) >= 2}
-        goals = {g for g in goals if self.safe_destination(g) and self.is_walkable(*g,agent)}
+        goals = {g for g in goals if self._safe_destination(*g, world) and self._is_walkable(*g, agent, world)}
         if origin is None or not goals: return []
         if origin in goals: return []
-        world = self.world_map()
         if world is not self._route_map:
             self._cached_route.cache_clear()
             self._components.cache_clear()
@@ -111,7 +120,7 @@ class WorldGrid:
 
     def _components(self, water_allowed):
         """Label four-direction walkable components for one terrain policy."""
-        world = self.world_map()
+        world = self._route_map
         width, height = world['width'], world['height']
         collision, terrain = world['layers']['collision'], world['layers']['terrain']
         labels = [0] * (width * height)
@@ -135,7 +144,7 @@ class WorldGrid:
         return labels
 
     def _neighbors(self, water_allowed):
-        world = self.world_map()
+        world = self._route_map
         width, height = world['width'], world['height']
         collision, terrain = world['layers']['collision'], world['layers']['terrain']
         allowed = bytes(not collision[y][x] and (water_allowed or terrain[y][x] != 'water')
@@ -195,7 +204,7 @@ class WorldGrid:
     def _cached_route(self, origin, goals, water_allowed):
         # Goal iteration only feeds min(Manhattan distance); heap ties are
         # still resolved by the original (f, cost, (x, y)) tuple.
-        world = self.world_map()
+        world = self._route_map
         width, height = world['width'], world['height']
         if 0 < width * height <= 65536:
             labels = self._components(water_allowed)
@@ -229,7 +238,11 @@ class WorldGrid:
         result.reverse(); return tuple(result)
 
     def random_tile_in_arena(self, sector: str, arena: str, agent: dict[str, Any] | None = None, rng: random.Random | None = None) -> list[int] | None:
-        choices=[t for t in self.tiles_of_address(f"{sector}:{arena}") if self.safe_destination(t) and self.is_walkable(t[0],t[1],agent)]
+        world = self.world_map()
+        address = f"{sector}:{arena}"
+        tiles = world['addressTiles'].get(self.address_aliases.get(address, address), [])
+        choices = [t for t in tiles if self._safe_destination(*t, world)
+                   and self._is_walkable(t[0], t[1], agent, world)]
         return list((rng or random).choice(choices)) if choices else None
 
     def start_path(self, state: dict[str, Any], goals: Iterable[Iterable[int]], agent: dict[str, Any], now_ms: float | None = None) -> list[list[int]]:

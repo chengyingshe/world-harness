@@ -34,3 +34,18 @@ def test_route_nearest_and_spawn(grid, monkeypatch):
     assert first == grid.spawn_state({}, Random(1))
     assert first == {'worldVersion': 1, 'tile': [2, 2], 'pos': [2.0, 2.0],
                      'path': [], 'pathStartedAt': 42000, 'speed': 2.5, 'facing': 'right'}
+
+
+def test_path_uses_one_map_snapshot_and_nearest_has_radius_limit(grid):
+    provider = grid.world_map
+    calls = []
+
+    def world():
+        calls.append(True)
+        return provider()
+
+    grid.world_map = world
+    assert grid.find_path((3, 4), [(6, 4)])
+    assert len(calls) == 1
+    assert grid.nearest_walkable((4, 4), max_radius=1) is None
+    assert grid.nearest_walkable((4, 4), max_radius=2) == (3, 3)
