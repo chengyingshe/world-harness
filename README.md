@@ -1,10 +1,21 @@
 # world-harness
 
-面向模拟世界的零依赖运行时内核：时钟、网格寻路、注册表、事件发布、快照存储与序列化 tick 机制。宿主应用只提供策略（阶段标签、游戏纪元、种子格式、决策体），内核不携带任何具体游戏的语义。
+Agent 驱动游戏的确定性世界运行时引擎。
 
-本仓库从 [doodle-zoo](https://github.com/chengyingshe/doodle-zoo)（涂鸦动物园）的动物自主生活运行时中提取而来，提取全程以逐 tick 轨迹等价（1005/1005）与性能门禁验收，保证宿主行为零回归。
+world-harness 为模拟类游戏提供世界运行时的通用机制：游戏时钟、网格寻路、注册表、事件发布、快照存储、序列化 tick 与确定性随机流。引擎本身不携带任何具体游戏的语义——地图、地形、阶段标签、决策逻辑、事件反应全部由宿主注入。宿主只需要实现自己的 agent 决策，世界如何推进、如何保存、如何保证确定性，都由引擎负责。
 
-> **English summary** — world-harness is a dependency-free runtime kernel for simulated worlds: epoch-derived clock arithmetic, grid routing, an incremental registry, event publication, snapshot storage, deterministic RNG streams, and serialized ticks. Host applications inject all policy (phase labels, epoch, seed formatting, decision bodies); the kernel carries no game-specific semantics. It was extracted from the doodle-zoo simulation runtime under a byte-identical trajectory gate (1005/1005 ticks) and a formal performance gate, so host behavior is provably unchanged.
+> **English summary** — world-harness is a deterministic runtime engine for agent-driven games: epoch-derived game clock, grid routing, an incremental registry, event publication, snapshot storage, serialized ticks, and deterministic RNG streams. It carries no game-specific semantics: hosts inject all policy (map, terrain, phase labels, decision bodies, event reactions). Zero dependencies, standard library only.
+
+## 为什么需要它
+
+写一个 agent 自主生活的游戏世界时，真正难的不是单个 agent 的决策，而是世界本身：时间怎么走、agent 怎么移动、状态怎么保存、两个人同时改世界怎么办、回放如何保证两次运行完全一致。这些机制与游戏题材无关，应该只实现一次、到处复用。world-harness 就是这一次实现。
+
+设计原则：
+
+- **零依赖**：仅 Python 标准库；Redis / Postgres 等外部客户端由宿主以鸭子类型注入。
+- **确定性**：相同输入产生逐字节相同的轨迹；所有随机性经宿主种子字符串派生。
+- **策略注入**：地图、地形、阶段标签、事件反应等全部留在宿主，内核只保留机制。
+- **可验证**：同一套轨迹等价与性能门禁适用于任何宿主，改动是否改变世界行为可以算出来，而不是凭感觉。
 
 ## 架构
 
@@ -20,43 +31,51 @@
 | `types` | 共享传输类型（`GameTime`、`Tile`、`Event`、`Snapshot`），应用字段不透明 |
 | `host` | 示例装配：决策协程与独立移动调度双时钟 |
 
-设计要点：
-
-- **零依赖**：仅标准库；Redis / Postgres 客户端由宿主以鸭子类型注入。
-- **确定性**：相同输入产生逐字节相同的轨迹；所有随机性经宿主种子字符串派生。
-- **策略注入**：地图、地形、阶段标签、事件反应等全部留在宿主，内核只保留机制。
-
 ## 快速开始
 
 要求 Python ≥ 3.12。
 
 ```bash
-pip install .            # 或 pip install world-harness（发布后）
-python -m pytest tests/  # 内核等价性测试
+pip install git+https://github.com/chengyingshe/world-harness.git
+python -m pytest tests/   # 内核等价性测试
 ```
 
-最小装配示例（宿主提供 tick 体）：
+最小示例（完整可运行版见 `examples/minimal_world.py`）：
 
 ```python
-from world_harness.tick import TickEngine, TickContext
+import asyncio
+from datetime import date
+from world_harness import WorldClock, RngService, MemorySnapshotStore, TickContext, TickEngine
 
-engine = TickEngine(redis_client, lock_key="world:tick")
+clock = WorldClock(0, date(2026, 1, 1), lambda h: "day" if 6 <= h < 18 else "night", rate=12)
+rng = RngService(lambda domain, key: f"{domain}:{key}")
+store = MemorySnapshotStore()
 
-async def my_tick(ctx: TickContext) -> None:
-    ...  # 宿主决策逻辑
+async def wander(ctx: TickContext) -> None:
+    agent = ctx.snapshot.setdefault("agent-1", {"x": 0, "y": 0})
+    dx, dy = rng.stream("move", str(ctx.data["tick"])).choice([(1, 0), (-1, 0), (0, 1), (0, -1)])
+    agent["x"] += dx
+    agent["y"] += dy
 
-# await engine.run(interval=180, tick_locked=lambda: TickEngine.pipeline(ctx, (my_tick,)))
+async def main() -> None:
+    for tick in range(5):
+        ctx = TickContext(snapshot=await store.get(), clock=clock.time(), rng=rng, data={"tick": tick})
+        await TickEngine.pipeline(ctx, (wander,))
+        await store.save(ctx.snapshot)
+    print(await store.get())
+
+asyncio.run(main())
 ```
 
-## 与 doodle-zoo 的关系
+同一个种子、同一组输入，跑多少次都是同一条轨迹——这是引擎对宿主的核心承诺。
 
-doodle-zoo 是本内核的第一个宿主：zoo 以固定提交的 wheel（构建时 sha256 校验）消费内核，动物语义（物种、行为、地图策略）全部留在 zoo 侧适配层。提取分阶段进行，每阶段以同一套闸门验收：基线轨迹逐 tick 等价、正式性能中位数门、B+C 双种子仿真、双方式 pytest。
+## 采用者
 
-双时钟说明（zoo 装配）：决策循环与移动调度相互独立。12× 游戏时间下，20 真实秒 = 4 游戏分钟，180 真实秒 = 36 游戏分钟。半开区间 13:00–14:00 窗口与纪元派生的移动量子对齐、但不与决策量子对齐；宿主任务启动相位会平移两条网格，不要仅凭算式推断实际启动时刻。`tools/sample-window.py` 用于发布后只读抽查，不是部署工具。
+- **doodle-zoo**（涂鸦动物园，https://zoo.maxime-she.site）：第一个生产采用者。动物园的动物自主生活世界运行在本引擎之上，动物语义（物种、行为、地图策略）全部留在 zoo 侧的适配层。
 
 ## 路线图
 
-- 阶段 1（当前）：内核机制提取，宿主组合消费。
+- 阶段 1（当前）：内核机制，宿主组合消费。
 - 阶段 2：将组合消费提升为可继承的 `NPCHarness` 基类（钩子方法 + 默认实现）。
 - 阶段 3–5：插件化能力包、经济/交易接口、多宿主验证。
 

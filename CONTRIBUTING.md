@@ -1,6 +1,6 @@
 # Contributing to world-harness
 
-感谢参与。world-harness 是从 doodle-zoo 运行时提取的零依赖内核，贡献需守住三条硬线：
+感谢参与。world-harness 是 agent 驱动游戏的零依赖世界运行时引擎，贡献需守住三条硬线：
 
 1. **零依赖**：只使用 Python 标准库；外部客户端（Redis/Postgres 等）以鸭子类型注入。
 2. **无宿主语义**：内核代码不得出现具体游戏的概念（物种、地图名、文案）；策略一律由宿主注入。
