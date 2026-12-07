@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import heapq
+import logging
 import math
 import random
 import time
@@ -15,6 +16,9 @@ POSITION = 'pos'
 PATH_STARTED_AT = 'pathStartedAt'
 SPEED = 'speed'
 FACING = 'facing'
+
+_LOG = logging.getLogger(__name__)
+_FALLBACK_RNG = random.Random(0)
 
 
 def _movement_defaults(tile=None, started_at=0):
@@ -260,7 +264,10 @@ class WorldGrid:
         tiles = world['addressTiles'].get(self.address_aliases.get(address, address), [])
         choices = [t for t in tiles if self._safe_destination(*t, world)
                    and self._is_walkable(t[0], t[1], agent, world)]
-        return list((rng or random).choice(choices)) if choices else None
+        if rng is None:
+            _LOG.warning('No RNG supplied for arena tile selection; using the shared seeded fallback')
+            rng = _FALLBACK_RNG
+        return list(rng.choice(choices)) if choices else None
 
     def start_path(self, state: dict[str, Any], goals: Iterable[Iterable[int]], agent: dict[str, Any], now_ms: float | None = None) -> list[list[int]]:
         advance_movement(state,now_ms)

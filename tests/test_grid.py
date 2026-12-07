@@ -49,3 +49,15 @@ def test_path_uses_one_map_snapshot_and_nearest_has_radius_limit(grid):
     assert len(calls) == 1
     assert grid.nearest_walkable((4, 4), max_radius=1) is None
     assert grid.nearest_walkable((4, 4), max_radius=2) == (3, 3)
+
+
+def test_arena_fallback_uses_seeded_rng_and_warns(grid, caplog, monkeypatch):
+    monkeypatch.setattr('world_harness.grid._FALLBACK_RNG', Random(0))
+    reference = Random(0)
+    choices = [[2, 2], [6, 6]]
+    assert [grid.random_tile_in_arena('home', 'rest') for _ in range(4)] == [
+        reference.choice(choices) for _ in range(4)]
+    assert len(caplog.records) == 4
+    caplog.clear()
+    assert grid.random_tile_in_arena('home', 'rest', rng=Random(1)) == [2, 2]
+    assert not caplog.records
