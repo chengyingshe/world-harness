@@ -12,3 +12,11 @@ class RngService:
 
     def roll(self, domain, key):
         return int(sha256(self._seed_for(domain, key).encode()).hexdigest()[:8], 16)
+
+
+def weighted_pick(pick, choices, weights, *, error='weights must sum to 100'):
+    for choice, weight in zip(choices, weights):
+        if pick < weight:
+            return choice
+        pick -= weight
+    raise AssertionError(error)
