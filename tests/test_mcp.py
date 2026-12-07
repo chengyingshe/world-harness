@@ -66,8 +66,9 @@ def test_receipts_order_commands_on_tick_and_retry_failed_commit():
         await connect(server)
         tools = (await request(server, 'tools/list'))['tools']
         assert [t['name'] for t in tools][-2:] == ['world.command', 'world.tick']
-        bad = await request(server, 'tools/call', name='world.command', arguments={'cmd': {}})
-        assert bad['isError']
+        for invalid in ({}, {'type': 1}, {'type': 'open', 'tick': True}):
+            bad = await request(server, 'tools/call', name='world.command', arguments={'cmd': invalid})
+            assert bad['isError']
         for i, kind in enumerate(['open', 'close'], 1):
             reply = await request(server, 'tools/call', name='world.command', arguments={'cmd': {'type': kind}})
             assert json.loads(reply['content'][0]['text']) == dict(accepted=True, sequence=i, tick=1)

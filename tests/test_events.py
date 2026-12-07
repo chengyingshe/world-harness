@@ -51,3 +51,21 @@ def test_batch_config_and_legacy_signatures():
         await publish_batch(bus, rows, str, envelope='batch', log=LOG)
         assert bus.events == [{'type': 'batch', 'events': ['2', '3']}] * 2
     asyncio.run(run())
+
+
+@pytest.mark.parametrize('event', [{}, {'type': 3}, {'type': 'moved', 'tick': True},
+                                   {'type': 'moved', 'tick': '1'}])
+def test_invalid_envelope(event):
+    from world_harness.events import validate_event
+
+    with pytest.raises(ValueError):
+        validate_event(event)
+    validate_event({'type': 'moved', 'tick': 0})
+
+
+def test_batch_rejects_invalid_envelope_before_calling_custom_sink():
+    async def publish(event):
+        pytest.fail('invalid event reached the sink')
+
+    asyncio.run(publish_batch(SimpleNamespace(publish=publish), [1], str,
+                              config=PublishBatchConfig(None, LOG)))

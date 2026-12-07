@@ -3,7 +3,7 @@ from collections import deque
 from copy import deepcopy
 from typing import Protocol
 
-from ..events import _require_type
+from ..events import validate_event
 from ..tick import TickContext, TickEngine
 
 
@@ -36,7 +36,7 @@ class CommandInbox:
         return self._tick
 
     async def enqueue_command(self, cmd):
-        _require_type(cmd)
+        validate_event(cmd)
         receipt = None
 
         async def enqueue():

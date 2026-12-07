@@ -1,6 +1,6 @@
 """MCP tool schemas and explicit read/write permissions."""
 from .adapter import HostAdapter
-from ..events import _require_type
+from ..events import validate_event
 
 
 def _tool(name, description, method, *, write=False, fields=None):
@@ -19,7 +19,7 @@ TOOLS = dict((tool[0]['name'], tool) for tool in (
     _tool('world.perf', 'Read world performance metrics.', 'perf_stats'),
     _tool('world.command', 'Queue a command for the next tick.', 'enqueue_command', write=True,
           fields={'cmd': {'type': 'object', 'required': ['type'],
-                          'properties': {'type': {'type': 'string'}}}}),
+                          'properties': {'type': {'type': 'string'}, 'tick': {'type': 'integer'}}}}),
     _tool('world.tick', 'Run a bounded number of serialized host ticks.', 'run_ticks', write=True,
           fields={'n': {'type': 'integer', 'minimum': 1, 'maximum': 1000}}),
 ))
@@ -46,7 +46,5 @@ async def call_tool(host: HostAdapter, allow_writes, name, arguments):
     if name == 'world.tick' and (type(arguments['n']) is not int or not 1 <= arguments['n'] <= 1000):
         raise ValueError('n must be an integer from 1 to 1000')
     if name == 'world.command':
-        _require_type(arguments['cmd'])
-        if not isinstance(arguments['cmd']['type'], str):
-            raise ValueError('command type must be a string')
+        validate_event(arguments['cmd'])
     return await getattr(host, method)(**arguments)

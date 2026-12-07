@@ -13,9 +13,12 @@ class EventSink(Protocol):
     async def publish(self, event: Event) -> None: ...
 
 
-def _require_type(event):
-    if not isinstance(event, dict) or 'type' not in event:
-        raise ValueError('event must have a type field')
+def validate_event(event: Event) -> None:
+    """Reject invalid envelopes before they can be published or queued."""
+    if not isinstance(event, dict) or not isinstance(event.get('type'), str):
+        raise ValueError('event type must be a string')
+    if 'tick' in event and type(event['tick']) is not int:
+        raise ValueError('event tick must be an integer')
 
 
 class RedisEventBus:
@@ -23,7 +26,7 @@ class RedisEventBus:
         self.redis, self.channel = redis, channel
 
     async def publish(self, event: Event) -> None:
-        _require_type(event)
+        validate_event(event)
         await self.redis.publish(self.channel, json.dumps(event, ensure_ascii=False, default=str))
 
 
@@ -35,7 +38,7 @@ class MemoryEventBus:
         self.events: list[Event] = []
 
     async def publish(self, event: Event) -> None:
-        _require_type(event)
+        validate_event(event)
         self.events.append(deepcopy(event))
 
 
@@ -80,6 +83,7 @@ async def publish_batch(bus: EventSink, rows, serialize, *, envelope=None, log=N
         return
     try:
         event = {'type': config.envelope, 'events': [serialize(row) for row in rows]}
+        validate_event(event)
         await bus.publish(event)
     except Exception:
         config.log.exception('Failed to publish observations; persisted rows can be used for recovery')

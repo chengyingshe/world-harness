@@ -6,7 +6,7 @@ serialized ticks. Zero dependencies, standard library only.
 """
 
 from .clock import WorldClock
-from .events import EventBus, EventSink, MemoryEventBus, RedisEventBus
+from .events import EventBus, EventSink, MemoryEventBus, RedisEventBus, validate_event
 from .grid import WorldGrid
 from .registry import (
     Registry,
@@ -40,6 +40,7 @@ __all__ = [
     "EventSink",
     "RedisEventBus",
     "MemoryEventBus",
+    "validate_event",
     "RedisSnapshotStore",
     "MemorySnapshotStore",
     "RedisPostgresSnapshotStore",
