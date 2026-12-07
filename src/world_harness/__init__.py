@@ -9,6 +9,7 @@ from .clock import WorldClock
 from .events import EventBus
 from .grid import WorldGrid
 from .registry import (
+    Registry,
     filter_candidates,
     initialize,
     resolve_gaps,
@@ -29,6 +30,7 @@ __all__ = [
     "WorldClock",
     "WorldGrid",
     "RngService",
+    "Registry",
     "TickEngine",
     "TickContext",
     "EventBus",
