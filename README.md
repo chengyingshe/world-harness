@@ -82,3 +82,20 @@ asyncio.run(main())
 ## 许可
 
 MIT © Maxime SHE。见 [LICENSE](LICENSE)。
+
+## 本地 MCP 接入
+
+安装包后可用 `python examples/multi_agent_world.py` 验证三 agent 轨迹一致，
+用 `python examples/mcp_example.py` 运行内存宿主的读写演示。
+
+stdio 服务入口：
+
+```bash
+PYTHONPATH=examples python -m world_harness.mcp.server --adapter mcp_example:MemoryHost
+```
+
+`--adapter` 指向可信的本地 `HostAdapter` 工厂。默认只注册 `world.state`、
+`world.agents`、`world.agent`、`world.trajectory` 和 `world.perf`。
+仅在需要写入时传 `--allow-writes`，开启 `world.command` 与 `world.tick`。
+前者仅入队并返回执行 tick 的收据；宿主可用 `CommandInbox` 在同一把 tick 锁下按序执行、
+使用 `mcp` 随机分域并提交审计事件。内存收件箱不提供跨进程持久性。
