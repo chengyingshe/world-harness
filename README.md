@@ -87,11 +87,24 @@ MIT © Maxime SHE。见 [LICENSE](LICENSE)。
 
 `NPCHarness` builds on the existing engine and stores. Supply a pack with
 registered `ActivityDef` instances, a snapshot store, event bus, seeded RNG,
-and three asynchronous host phases (`prepare`, `decide`, `commit`). The base
-runs the phases in that order under the tick lock. For a separate movement
-cadence, supply `Movement` callbacks; the base advances routes, invokes the
-arrival handler, saves the snapshot, then publishes the batch under one lock.
-Existing storage adapters retain their established persistence contracts.
+two asynchronous host phases (`prepare`, `decide`), and a `Settlement`
+adapter. The base commits under the same tick lock in this order: social
+settlement, snapshot publication, resource publication, immediate events,
+durable checkpoint, publication of transaction-local rows, then persistence
+(including retention) and publication of pending observations. Domain queries
+and row serialization stay in the adapters. Fixed operations reject overrides
+when a subclass is defined. For a separate movement cadence, supply `Movement`
+callbacks; the base reconciles, advances routes, invokes the arrival handler,
+saves the snapshot, then publishes the batch under one lock.
+
+`reconcile_snapshot` is the fixed entry point to the authoritative versioned
+mirror, used under the world lock before changes. The adapter supplies its
+storage-specific version tokens (which may be per record) and repairs the
+snapshot in place. `save_snapshot` publishes that versioned state unchanged
+apart from the supplied before-save projection; it does not independently
+increment persisted versions or manufacture a second version stream. Hosts
+with a versioned mirror call the same reconciliation entry at startup and
+when preparing decision ticks, at their defined data visibility boundaries.
 
 Subclasses customize activity selection, destinations, completion, need decay,
 encounters, economy and persona construction. The default `persona_factory`
