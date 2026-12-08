@@ -8,6 +8,7 @@ serialized ticks. Zero dependencies, standard library only.
 from .clock import WorldClock
 from .events import EventBus
 from .grid import WorldGrid
+from .harness import DomainPack, NPCHarness
 from .registry import (
     filter_candidates,
     initialize,
@@ -28,6 +29,8 @@ from .types import Event, GameTime, Snapshot, Tile
 __all__ = [
     "WorldClock",
     "WorldGrid",
+    "NPCHarness",
+    "DomainPack",
     "RngService",
     "TickEngine",
     "TickContext",

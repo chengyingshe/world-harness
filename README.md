@@ -82,3 +82,20 @@ asyncio.run(main())
 ## 许可
 
 MIT © Maxime SHE。见 [LICENSE](LICENSE)。
+
+### NPC simulation template (0.2 candidate)
+
+`NPCHarness` builds on the existing engine and stores. Supply a pack with
+registered `ActivityDef` instances, a snapshot store, event bus, seeded RNG,
+and three asynchronous host phases (`prepare`, `decide`, `commit`). The base
+runs the phases in that order under the tick lock. For a separate movement
+cadence, supply `Movement` callbacks; the base advances routes, invokes the
+arrival handler, saves the snapshot, then publishes the batch under one lock.
+Existing storage adapters retain their established persistence contracts.
+
+Subclasses customize activity selection, destinations, completion, need decay,
+encounters, economy and persona construction. The default `persona_factory`
+returns a shallow copy. The base stores the optional cognition provider for
+host scheduling; it does not invoke external cognition as part of a tick.
+The `economy` module defines production and trading interfaces and an inert
+implementation; it does not implement an exchange or ledger backend.
