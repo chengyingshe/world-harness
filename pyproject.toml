@@ -21,6 +21,9 @@ classifiers = [
 ]
 dependencies = []
 
+[project.optional-dependencies]
+agentscope = ["agentscope>=2,<3"]
+
 [project.urls]
 Homepage = "https://github.com/chengyingshe/world-harness"
 Repository = "https://github.com/chengyingshe/world-harness"
