@@ -83,7 +83,7 @@ asyncio.run(main())
 
 MIT © Maxime SHE。见 [LICENSE](LICENSE)。
 
-### NPC simulation template (0.2 candidate)
+### NPC simulation template (0.2)
 
 `NPCHarness` builds on the existing engine and stores. Supply a pack with
 registered `ActivityDef` instances, a snapshot store, event bus, seeded RNG,

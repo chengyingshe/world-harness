@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "world-harness"
-version = "0.2.0rc1"
+version = "0.2.0"
 description = "Deterministic runtime engine for agent-driven games: clock, grid routing, registry, events, snapshots and serialized ticks."
 readme = "README.md"
 requires-python = ">=3.12"
