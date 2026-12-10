@@ -94,6 +94,16 @@ class EconomyEngine:
         if currency not in {'coins', 'acorns'}: raise EconomyError('invalid currency')
         self.balances[(str(account), currency)] = amount
 
+    def balance(self, account, currency='coins'):
+        """Read an account balance without reaching into the ledger."""
+        if currency not in {'coins', 'acorns'}: raise EconomyError('invalid currency')
+        return self.balances.get((str(account), currency), 0)
+
+    def balances_for(self, currency='coins'):
+        """Return public account balances for a currency."""
+        if currency not in {'coins', 'acorns'}: raise EconomyError('invalid currency')
+        return {account: value for (account, unit), value in self.balances.items() if unit == currency}
+
     def create_order(self,seller_id,item,quantity,price,currency='coins'):
         if quantity<=0 or price<0 or currency not in {'coins','acorns'}: raise EconomyError('invalid order')
         oid=hashlib.sha256(f'{seller_id}:{item}:{quantity}:{price}:{currency}:{len(self.orders)}'.encode()).hexdigest()[:24]

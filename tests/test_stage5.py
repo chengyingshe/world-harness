@@ -27,3 +27,26 @@ def test_domain_pack_validation():
              ({'map': {'width': 1, 'height': 1, 'places': {}}, 'activities': ['x'], 'values': {'shop_price': -1}, 'economy': {'items': {}, 'recipes': {}}, 'copy': {}}, 'values.shop_price')]
     for invalid, path in cases:
         with pytest.raises(DomainPackError, match=path): load_domain_pack(invalid)
+
+
+@pytest.mark.asyncio
+async def test_public_economy_balance_and_host_adapters():
+    from world_harness import EconomyEngine
+    from world_harness.host import InMemorySnapshotStore, RedisSnapshotAdapter, PostgresSnapshotAdapter
+    economy = EconomyEngine({'items': {}, 'recipes': {}})
+    economy.seed_balance('shop', 2)
+    assert economy.balance('shop') == 2 and economy.balances_for() == {'shop': 2}
+    assert InMemorySnapshotStore()
+    class FakeRedis:
+        def __init__(self): self.values = {}
+        async def get(self, key): return self.values.get(key)
+        async def set(self, key, value): self.values[key] = value
+    redis = FakeRedis(); redis_adapter = RedisSnapshotAdapter(redis)
+    assert redis_adapter.store is not None
+    pool = object()
+    async def load(_pool): return {'version': 1}
+    writes = []
+    async def write(_conn, snapshot): writes.append(snapshot)
+    pg = PostgresSnapshotAdapter(pool, load, write)
+    assert await pg.get() == {'version': 1}
+
