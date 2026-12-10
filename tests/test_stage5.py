@@ -123,3 +123,19 @@ def test_host_dual_clocks_snapshot_and_sse():
     finally:
         server.should_exit = True; thread.join(timeout=5)
     assert harness.ticks >= 2 and harness.moves > harness.ticks
+
+
+def test_host_assembly_helpers_survive_package():
+    # Existing hosts (doodle-zoo) import these from world_harness.host;
+    # the host/ package must not shadow them away.
+    import asyncio
+    from world_harness.host import schedule_movement, start_decisions
+    async def noop(): return None
+    async def main():
+        task = start_decisions(noop); await task
+    asyncio.run(main())
+    calls = []
+    class FakeScheduler:
+        def add_job(self, fn, trigger, **kw): calls.append((fn, trigger, kw)); return 'job'
+    assert schedule_movement(FakeScheduler(), noop, seconds=20, job_id='move') == 'job'
+    assert calls[0][1] == 'interval' and calls[0][2]['max_instances'] == 1
