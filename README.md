@@ -111,8 +111,19 @@ Subclasses customize activity selection, destinations, completion, need decay,
 encounters, economy and persona construction. The default `persona_factory`
 returns a shallow copy. The base stores the optional cognition provider for
 host scheduling; it does not invoke external cognition as part of a tick.
-The `economy` module defines production and trading interfaces and an inert
-implementation; it does not implement an exchange or ledger backend.
+### Economy plugin (0.4)
+
+`world_harness.economy` is the deterministic economy plugin: inventory
+containers with capacity and version reconciliation, production stations with
+queueing, admission thresholds, reserve-on-start / deduct-on-complete crafting,
+pause/resume, idempotent craft ids and exactly-once restart completion, plus
+the efficiency-formula frame. Recipes, outputs, timings and thresholds are
+DomainPack configuration, validated for reference integrity. Trading is a
+formal plugin capability: listings, fills and a simplified AMM price pool,
+dual-currency ledger with a non-convertibility guardrail, balance caps,
+inequality-monitoring hooks and a visitor purchase channel. All economy
+decisions are deterministic and tick-safe; hosts supply persistence through
+the snapshot mirror.
 
 ### Optional cognition layer (0.3)
 
