@@ -30,8 +30,9 @@ def _build():
     pack = town_pack(); economy = pack.economy()
     for person in pack.residents: economy.seed_balance(person['id'], person['coins'])
     economy.seed_balance('shop', 0)
-    events = []; harness_ref = {}
-    async def prepare(ctx): ctx.data['day'] = ctx.data.get('day', 0) + 1
+    events = []; harness_ref = {}; state = {'day': 0}
+    async def prepare(ctx):
+        state['day'] += 1; ctx.data['day'] = state['day']
     async def decide(ctx):
         harness = harness_ref['harness']
         for person in pack.residents:
