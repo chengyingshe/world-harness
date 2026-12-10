@@ -15,18 +15,31 @@ def create_app(harness, *, config: HostConfig | None = None, cognition=None):
         from fastapi import FastAPI, Request
         from fastapi.responses import StreamingResponse
     except ImportError as exc: raise RuntimeError('install world-harness[host] or fastapi') from exc
-    cfg=config or HostConfig(); app=FastAPI(title='World Harness Host'); queue: asyncio.Queue=dict()
+    cfg=config or HostConfig(); app=FastAPI(title='World Harness Host')
     subscribers: list[asyncio.Queue] = []
-    async def loop():
-        while True: await harness.tick(); await asyncio.sleep(cfg.decision_seconds)
+    async def publish(event):
+        for subscriber in tuple(subscribers):
+            await subscriber.put(event)
+    async def decision_loop():
+        while True:
+            await harness.tick()
+            await publish({'type': 'tick', 'snapshot': await harness.get_snapshot()})
+            await asyncio.sleep(cfg.decision_seconds)
     async def movement_loop():
-        while True: await harness.advance_paths(); await asyncio.sleep(cfg.movement_seconds)
+        while True:
+            moved = await harness.advance_paths()
+            if moved:
+                await publish({'type': 'movement', 'arrivals': moved, 'snapshot': await harness.get_snapshot()})
+            await asyncio.sleep(cfg.movement_seconds)
     @app.on_event('startup')
     async def startup():
-        app.state.tasks=[asyncio.create_task(loop()), asyncio.create_task(movement_loop())]
+        app.state.tasks=[asyncio.create_task(decision_loop()), asyncio.create_task(movement_loop())]
     @app.on_event('shutdown')
     async def shutdown():
-        for task in getattr(app.state,'tasks',[]): task.cancel()
+        for task in getattr(app.state,'tasks',[]):
+            task.cancel()
+        if getattr(app.state, 'tasks', []):
+            await asyncio.gather(*app.state.tasks, return_exceptions=True)
     @app.get('/healthz')
     async def healthz(): return {'ok': True, 'cognition': cognition is not None}
     @app.get('/snapshot')

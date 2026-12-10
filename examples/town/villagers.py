@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from world_harness import NPCHarness
 from world_harness.activity import ActivityDef
 from world_harness.economy import EconomyEngine
+from world_harness.cognition.director import public_label
 
 @dataclass(frozen=True)
 class TownPack:
