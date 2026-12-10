@@ -1,0 +1,1 @@
+{"map":{"width":8,"height":8,"places":{"shop":[4,4],"square":[3,3]}},"activities":["work","shop","social"],"values":{"decision_minutes":30,"shop_price":2},"economy":{"items":{"bread":{}},"recipes":{}},"copy":{"work":"works","shop":"shops","social":"meets"}}
