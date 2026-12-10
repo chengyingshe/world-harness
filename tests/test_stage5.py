@@ -52,28 +52,39 @@ async def test_public_economy_balance_and_host_adapters():
 
 
 
+
 def test_town_host_exposes_map_and_events():
-    import time
-    from fastapi.testclient import TestClient
+    import json, threading, time, urllib.request
+    import uvicorn
     from examples.town.app import create_town_app
     app = create_town_app(decision_seconds=0.05, movement_seconds=0.05)
-    with TestClient(app) as client:
-        page = client.get('/')
-        assert page.status_code == 200 and 'Town demo' in page.text and 'shop' in page.text
+    server = uvicorn.Server(uvicorn.Config(app, host='127.0.0.1', port=0, log_level='error'))
+    thread = threading.Thread(target=server.run, daemon=True); thread.start()
+    try:
         deadline = time.time() + 5
+        while not server.started and time.time() < deadline: time.sleep(0.02)
+        assert server.started
+        port = server.servers[0].sockets[0].getsockname()[1]
+        base = f'http://127.0.0.1:{port}'
+        with urllib.request.urlopen(base + '/', timeout=5) as r:
+            page = r.read().decode()
+        assert 'Town demo' in page and 'shop' in page
         payload = {}
         while time.time() < deadline:
-            payload = client.get('/api/overview').json()
+            with urllib.request.urlopen(base + '/api/overview', timeout=5) as r:
+                payload = json.load(r)
             if len(payload['events']) >= 6: break
             time.sleep(0.05)
         assert payload['map']['places']['shop'] == [4, 4]
         assert len(payload['events']) >= 6
         assert {e['activity'] for e in payload['events'][:6]} == {'work', 'shop', 'social'}
-        assert client.get('/healthz').json() == {'ok': True, 'cognition': False}
-        assert isinstance(client.get('/snapshot').json(), dict)
+        with urllib.request.urlopen(base + '/healthz', timeout=5) as r:
+            assert json.load(r) == {'ok': True, 'cognition': False}
+        with urllib.request.urlopen(base + '/snapshot', timeout=5) as r:
+            assert isinstance(json.load(r), dict)
         assert app.state.snapshot_store is not None
-
-
+    finally:
+        server.should_exit = True; thread.join(timeout=5)
 
 def test_host_dual_clocks_snapshot_and_sse():
     import asyncio, json, threading, time, urllib.request
