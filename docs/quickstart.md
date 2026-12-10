@@ -1,25 +1,25 @@
 # World Harness 快速开始
 
-以下命令在干净的 Python 3.12 环境执行，预计 30 分钟内完成：
+以下命令在干净的 Python 3.12 环境执行：
 
 ```bash
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -e .
+python -m pip install -e '.[host]'
 PYTHONPATH=src:. python -m examples.town
 ```
 
-预期输出是一个包含 `residents: 6`、6 条事件、`briefing` 和居民余额的对象；购物居民余额从 20 变成 18，店铺余额为 6。该结果证明活动决策、EconomyEngine 交易和 Director 简报都被调用。
+输出是 JSON 对象，包含 `residents: 6`、6 条事件、简报和余额；购物居民从 20 变为 18，店铺余额为 2。
 
-## DomainPack
+## DomainPack 编写指南
 
-JSON 必须包含 `map`、`activities`、`values`、`economy`、`copy` 五段。地图必须有正整数 `width`/`height` 与 `places` 对象；活动是非空字符串列表；经济段包含 `items` 和 `recipes` 对象；数值项为数字；文案键值均为字符串。使用 `load_domain_pack(path)`，错误会给出如 `map.width` 或 `activities[1]` 的定位。
+配置必须包含 `map`、`activities`、`values`、`economy`、`copy` 五段。地图的 `width`/`height` 是正整数，`places` 是对象；活动是非空字符串或带 `key` 的对象；经济必须提供 `items` 与 `recipes` 对象；数值不得为布尔值或负店铺价格；文案键和值均为字符串。使用 `load_domain_pack(path)`，所有错误均包含如 `map.width`、`map.places` 或 `activities[1]` 的定位。
 
-## 接入宿主
+## 钩子和不变量
 
-实现 `NPCHarness` 子类的领域钩子，然后用 `create_app(harness, HostConfig(decision_seconds=180, movement_seconds=20))` 装配。决策 tick 与移动推进是独立时钟；`/events` 是 SSE，`/snapshot` 读取快照，`/healthz` 不依赖 cognition。快照可注入内存、Redis 或 Postgres 适配器。账号、积分、访问统计、部署使用 `HostConfig.integrations` 预留点。
+实现 `NPCHarness` 的 `activities`、`choose_activity`、`destination`、`complete_activity`、`needs_decay`、`on_encounter`、`economy`、`persona_factory`。不要覆盖固定的 `tick`、`advance_paths`、快照或提交顺序。窗口必须与决策量子对齐；短窗口要登记到达；移动推进路径后登记 arrival；认知在 tick 外注入；随机流使用稳定域和 key；交易通过 `EconomyEngine` 的公开接口完成。
 
-## 不变量与门禁
+## 宿主与门禁
 
-不要覆盖固定的 `tick`、`advance_paths`、快照提交顺序；认知在 tick 外生成，tick 只读取计划；短窗口必须登记到达；随机使用稳定域/键。门禁顺序：`pytest -q`、锁定 fixture 与参考轨迹比对、性能基准、两种 B+C 种子，以及容器方式 pytest。宿主机缺可选依赖时用项目镜像执行容器门禁。
+`create_app(harness, HostConfig(...))` 使用 lifespan 装配决策/移动双时钟，提供 `/healthz`、`/snapshot`、`/events` SSE。快照可使用内存、Redis 或 Postgres 适配器。门禁顺序：`pytest -q`、fixture/参考轨迹逐字节比对、性能、B+C 两种种子、容器 pytest；通用工具位于 `tools/`。

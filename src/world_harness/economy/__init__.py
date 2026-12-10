@@ -87,6 +87,13 @@ class EconomyEngine:
     def pity_roll(self,misses,draw):
         hit=float(draw)<float(self.config.get('byproductChance',.03)) or misses>=15
         return hit,0 if hit else misses+1
+    def seed_balance(self, account, amount, currency='coins'):
+        """Public setup operation for a game's initial account balances."""
+        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or amount < 0:
+            raise EconomyError('invalid initial balance')
+        if currency not in {'coins', 'acorns'}: raise EconomyError('invalid currency')
+        self.balances[(str(account), currency)] = amount
+
     def create_order(self,seller_id,item,quantity,price,currency='coins'):
         if quantity<=0 or price<0 or currency not in {'coins','acorns'}: raise EconomyError('invalid order')
         oid=hashlib.sha256(f'{seller_id}:{item}:{quantity}:{price}:{currency}:{len(self.orders)}'.encode()).hexdigest()[:24]
