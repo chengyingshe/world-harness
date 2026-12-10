@@ -1,17 +1,36 @@
 # DomainPack 与接入指南
 
+DomainPack 把地图、行为、数值、经济和文案从引擎固定提交逻辑中分离出来。建议先复制 `examples/town/domain_pack.json`，再按本页逐项替换，并在提交前运行 `load_domain_pack`。
+
 ## 五段 schema
 
-`map` 是对象，包含正整数 `width`、`height` 和对象 `places`；`activities` 是非空字符串数组（或带非空 `key` 的对象数组）；`values` 是数值配置且数值不使用布尔值；`economy` 必须有对象 `items`、`recipes`；`copy` 是字符串到字符串的对象。用 `load_domain_pack` 校验，错误路径会定位到具体字段，所有非法输入统一抛出 `DomainPackError`。
+1. **map**：对象，包含正整数 `width`、`height` 和对象 `places`。地点值由游戏决定，但地图边界和地点表必须可序列化。
+2. **activities**：非空字符串数组，或带非空 `key` 的对象数组。活动对象可携带目的地和完成规则所需的领域配置。
+3. **values**：数值配置；布尔值不算数值。价格等约束在加载时校验，避免运行中出现不可复现状态。
+4. **economy**：必须包含对象 `items` 与 `recipes`。初始余额、库存、订单和制作通过公开经济 API 操作。
+5. **copy**：字符串到字符串的文案对象，供 Director/简报使用。
 
-## 钩子清单与不变量
+```python
+from world_harness.domain import load_domain_pack, DomainPackError
+try:
+    pack = load_domain_pack("domain_pack.json")
+except DomainPackError as exc:
+    # exc 的消息包含 map.width、map.places 或 activities[1] 等路径
+    raise
+```
 
-子类实现：`activities`、`choose_activity`、`destination`、`complete_activity`、`needs_decay`、`on_encounter`、`economy`、`persona_factory`。基类固定 `tick`、`advance_paths`、快照方法和提交顺序，不得覆盖。移动推进路径后登记 arrival、保存并发布；窗口至少两个决策量子，短窗口必须使用 arrival registration；认知在 tick 外生成并作为只读计划注入；预算只能调小；随机必须使用稳定 domain/key。
+## 钩子清单与职责
 
-## 经济与宿主
+`NPCHarness` 子类实现 `activities`、`choose_activity`、`destination`、`complete_activity`、`needs_decay`、`on_encounter`、`economy`、`persona_factory`。地图、活动、价格和文案放 DomainPack；行为决策、目的地和奖励放公开钩子；交易、库存、制作和初始余额使用 `EconomyEngine`/`EconomyPlugin`。简报由 Director 或注入的认知服务生成。
 
-交易、初始余额、库存和制作使用公开 `EconomyEngine`/`EconomyPlugin` 接口。宿主通过 `create_app` 的 lifespan 装配独立决策与移动时钟，`/events` 提供 SSE，`/snapshot` 提供快照，`/healthz` 不依赖认知。快照适配器可选内存、Redis、Postgres；账号、积分、访问统计和部署通过 `HostConfig.integrations` 注入。
+## 不变量（不可绕过）
 
-## 闸门套件
+- 基类固定 `tick`、`_commit_tick`、`advance_paths`、快照和提交顺序，不能覆盖。
+- 决策窗口至少两个量子；短窗口登记 arrival，避免移动到达丢失。
+- 移动推进路径后必须处理 arrival，随后保存快照并发布。
+- 认知在 tick 外生成，tick 只读取只读计划；不得把 LLM/认知调用移入固定 tick。
+- 预算只能调小，不能为通过性能门禁而放大；随机使用稳定 domain/key。
 
-安装 `python -m pip install -e '.[host]'`，运行 `pytest -q`；用 `tools/check-baseline.py` 做 fixture 与参考轨迹逐字节比对；随后记录性能、B+C 双种子参与/产出带，并用 Python 3.12 容器执行 pytest。宿主缺包时使用项目容器，不修改生产代码绕过测试。`tools/` 中的命令均应记录原始 stdout、stderr、exit code 和 XML/JSON 结果。
+## 宿主装配与门禁
+
+`create_app(harness, HostConfig(...))` 为决策和移动装配独立时钟，并提供 `/healthz`、`/snapshot`、`/events` SSE。快照可接内存、Redis 或 Postgres；账号、积分、访问统计和部署能力通过 integrations 注入。验收顺序是：安装 `python -m pip install -e '.[host]'`，运行 `pytest -q`，执行 fixture/reference 逐字节轨迹比对，测性能，运行 B+C 双种子，再以 Python 3.12 容器跑 pytest。每个门禁保留 stdout、stderr、exit code 和 XML/JSON；预期小镇店铺余额为 2。

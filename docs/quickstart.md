@@ -1,6 +1,8 @@
 # World Harness 快速开始
 
-以下命令在干净的 Python 3.12 环境执行：
+本页展示从零安装、运行小镇 demo、编写 DomainPack，以及执行验收门禁。命令在仓库根目录运行；支持 Python 3.12。
+
+## 安装与运行
 
 ```bash
 python3.12 -m venv .venv
@@ -10,16 +12,39 @@ python -m pip install -e '.[host]'
 PYTHONPATH=src:. python -m examples.town
 ```
 
-输出是 JSON 对象，包含 `residents: 6`、6 条事件、简报和余额；购物居民从 20 变为 18，店铺余额为 2。
+期望输出为 JSON：`residents` 为 6，包含 6 条事件和简报；购物居民的余额从 20 变为 18，`balances.shop` 为 2。相同代码和种子每次输出一致。
 
-## DomainPack 编写指南
+## 接入一个新游戏
 
-配置必须包含 `map`、`activities`、`values`、`economy`、`copy` 五段。地图的 `width`/`height` 是正整数，`places` 是对象；活动是非空字符串或带 `key` 的对象；经济必须提供 `items` 与 `recipes` 对象；数值不得为布尔值或负店铺价格；文案键和值均为字符串。使用 `load_domain_pack(path)`，所有错误均包含如 `map.width`、`map.places` 或 `activities[1]` 的定位。
+先建立 DomainPack JSON，必须有 `map`、`activities`、`values`、`economy`、`copy` 五段，然后加载并校验：
 
-## 钩子和不变量
+```python
+from world_harness.domain import load_domain_pack
+pack = load_domain_pack("domain_pack.json")
+```
 
-实现 `NPCHarness` 的 `activities`、`choose_activity`、`destination`、`complete_activity`、`needs_decay`、`on_encounter`、`economy`、`persona_factory`。不要覆盖固定的 `tick`、`advance_paths`、快照或提交顺序。窗口必须与决策量子对齐；短窗口要登记到达；移动推进路径后登记 arrival；认知在 tick 外注入；随机流使用稳定域和 key；交易通过 `EconomyEngine` 的公开接口完成。
+`map.width`/`height` 是正整数，`places` 是对象；活动是非空字符串或带非空 `key` 的对象；`values` 只接受数值配置且布尔值不是数值；`economy.items` 和 `economy.recipes` 必须是对象；`copy` 是字符串到字符串的对象。非法输入抛出 `DomainPackError`，错误包含字段路径。
 
-## 宿主与门禁
+派生 `NPCHarness` 实现领域钩子：`activities`、`choose_activity`、`destination`、`complete_activity`、`needs_decay`、`on_encounter`、`economy`、`persona_factory`。不要覆盖基类固定的 `tick`、`advance_paths`、快照和提交顺序。交易、库存和制作通过 `EconomyEngine`/`EconomyPlugin` 的公开方法完成。
 
-`create_app(harness, HostConfig(...))` 使用 lifespan 装配决策/移动双时钟，提供 `/healthz`、`/snapshot`、`/events` SSE。快照可使用内存、Redis 或 Postgres 适配器。门禁顺序：`pytest -q`、fixture/参考轨迹逐字节比对、性能、B+C 两种种子、容器 pytest；通用工具位于 `tools/`。
+## 不变量
+
+- 决策窗口至少覆盖两个决策量子；短窗口必须使用 arrival registration。
+- `advance_paths` 推进路径后登记 arrival，再保存快照并发布事件。
+- 认知计划在 tick 外生成，tick 内只消费只读计划，不能把认知调用塞进固定 tick。
+- 预算只能调小；随机流必须使用稳定的 domain/key。
+- 固定 tick、移动、快照提交顺序由宿主模板负责，领域适配器只实现钩子。
+
+## 宿主模板
+
+用 `create_app(harness, HostConfig(...))` 装配决策时钟和独立移动时钟。宿主提供 `/healthz`（不依赖认知）、`/snapshot` 和 `/events` SSE；快照适配器可选内存、Redis 或 Postgres，账号、积分和访问统计经 `HostConfig.integrations` 注入。
+
+## 闸门套件
+
+```bash
+pytest -q
+python tools/check-baseline.py --help
+PYTHONPATH=src:. python -m examples.town > town.json
+```
+
+先锁定 fixture/reference，再逐 tick 比对；随后测性能（固定阈值）、用种子 1130/1131 运行 B+C，最后保存宿主机和 Python 3.12 容器的 pytest stdout、exit code 与 XML。测试台缺可选依赖时使用容器，不要修改生产代码绕过门禁。小镇 demo 的验收预期是店铺余额 2。
