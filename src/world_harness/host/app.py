@@ -11,12 +11,15 @@ class HostConfig:
     movement_seconds: float = 20.0
     integrations: dict[str, Any] = field(default_factory=lambda: {'app_shell': None, 'credits_redeem': None, 'visit_stats': None, 'tag_deploy': None})
 
-def create_app(harness, *, config: HostConfig | None = None, cognition=None):
+def create_app(harness, *, config: HostConfig | None = None, cognition=None, snapshot_store=None):
     try:
         from fastapi import FastAPI
         from fastapi.responses import StreamingResponse
     except ImportError as exc: raise RuntimeError('install world-harness[host] or fastapi') from exc
     cfg = config or HostConfig(); subscribers: list[asyncio.Queue] = []
+    if snapshot_store is not None:
+        harness._snapshot_store = snapshot_store
+    app_snapshot_store = snapshot_store or getattr(harness, '_snapshot_store', None)
     async def publish(event):
         for subscriber in tuple(subscribers): await subscriber.put(event)
     async def decision_loop():
@@ -50,4 +53,5 @@ def create_app(harness, *, config: HostConfig | None = None, cognition=None):
                 if q in subscribers: subscribers.remove(q)
         return StreamingResponse(stream(), media_type='text/event-stream')
     app.state.event_subscribers = subscribers; app.state.integrations = cfg.integrations
+    app.state.snapshot_store = app_snapshot_store
     return app

@@ -12,14 +12,28 @@ python -m pip install -e '.[host]'
 PYTHONPATH=src:. python -m examples.town
 ```
 
+国内网络访问默认 PyPI 索引缓慢或不可达时，给 pip 加镜像源（其余命令不变）：
+
+```bash
+python -m pip install -i https://mirrors.aliyun.com/pypi/simple/ -e '.[host]'
+```
+
 期望输出为 JSON：`residents` 为 6，包含 6 条事件和简报；购物居民的余额从 20 变为 18，`balances.shop` 为 2。相同代码和种子每次输出一致。
+
+## 跑起宿主模板（最小页面 + 事件流）
+
+```bash
+PYTHONPATH=src:. python -m uvicorn examples.town.app:create_town_app --factory --port 8000
+```
+
+打开 `http://127.0.0.1:8000/` 看小镇地图地点与事件流（页面每 5 秒刷新）；`GET /api/overview` 返回地图与事件 JSON，`GET /healthz` 健康检查（不依赖认知），`GET /snapshot` 当前快照，`GET /events` 是 SSE 事件流（决策 tick 与移动推进都会推送）。
 
 ## 接入一个新游戏
 
 先建立 DomainPack JSON，必须有 `map`、`activities`、`values`、`economy`、`copy` 五段，然后加载并校验：
 
 ```python
-from world_harness.domain import load_domain_pack
+from world_harness.host.domain import load_domain_pack
 pack = load_domain_pack("domain_pack.json")
 ```
 

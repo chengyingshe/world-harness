@@ -29,7 +29,9 @@ world-harness 为模拟类游戏提供世界运行时的通用机制：游戏时
 | `tick` | 序列化 tick：`TickEngine` 持锁执行宿主提供的 tick 体，`pipeline` 按序运行 handler 链；`TickContext` 携带 snapshot / clock / events / rng |
 | `rng` | 确定性随机流与哈希掷骰：`RngService` 只做 `random.Random(seed)` 与 sha256 掷骰，种子字符串格式由宿主提供 |
 | `types` | 共享传输类型（`GameTime`、`Tile`、`Event`、`Snapshot`），应用字段不透明 |
-| `host` | 示例装配：决策协程与独立移动调度双时钟 |
+| `harness` | `NPCHarness` 基类：固定 tick/移动/快照提交顺序，子类只实现领域钩子 |
+| `economy` | EconomyPlugin：库存、制作站队列、交易接口（挂单/成交/AMM 价格池、双币账本） |
+| `host` | FastAPI 宿主模板：决策+移动双时钟、快照装配、SSE、健康检查、DomainPack 五段校验（`world_harness[host]`） |
 | `cognition`（可选层） | LLM 网关、Planner / Reflector / Director 与 AgentScope 适配器：认知在 tick 外生成、tick 内只读，预算/审计/限流与模板回退由机制层提供，提示与文案由宿主注入；核心包不依赖它（`pip install world-harness[cognition]`） |
 
 ## 快速开始
@@ -76,9 +78,10 @@ asyncio.run(main())
 
 ## 路线图
 
-- 阶段 1（当前）：内核机制，宿主组合消费。
-- 阶段 2：将组合消费提升为可继承的 `NPCHarness` 基类（钩子方法 + 默认实现）。
-- 阶段 3–5：插件化能力包、经济/交易接口、多宿主验证。
+- 0.2：`NPCHarness` 基类与 DomainPack（钩子方法 + 默认实现）。
+- 0.3：可选认知层（Planner / Reflector / Director，tick 外生成、tick 内只读）。
+- 0.4：EconomyPlugin（制作、库存、交易接口）。
+- 1.0（当前）：FastAPI 宿主模板 + 小镇居民 demo 第二实例验证 + 接入文档与 skill；新游戏按 `docs/quickstart.md` 与 `skills/world-harness/SKILL.md` 一天内可开工。
 
 ## 许可
 
@@ -128,3 +131,16 @@ the snapshot mirror.
 ### Optional cognition layer (0.3)
 
 `world_harness.cognition` adds an optional LLM cognition layer: a JSON gateway with bounded retries, plan/reflection generation with output validation, and a director policy layer (quotas, audit rows without dialogue text, public-context filtering, rate limits, streaming with template fallback). Cognition is generated outside ticks and only read inside them, so deterministic tick trajectories are unaffected. AgentScope is exposed through a lazy optional adapter; the core package imports without it.
+
+### Host template & town demo (1.0)
+
+`world_harness.host` is the FastAPI host template (`pip install
+world-harness[host]`): independent decision and movement clocks, snapshot
+store assembly (in-memory / Redis / Postgres adapters), `/healthz` that does
+not depend on cognition, `/snapshot`, and an SSE `/events` stream.
+`load_domain_pack` validates the five-part DomainPack (map, activities,
+values, economy, copy) with path-locating errors. `examples/town/` is the
+second-instance proof: `VillagerHarness(NPCHarness)` residents with jobs and
+routines, shop purchases through the EconomyPlugin trade interface, a
+Director briefing, and a minimal page served by the host template. See
+`docs/quickstart.md` and `docs/domain-pack.md`.

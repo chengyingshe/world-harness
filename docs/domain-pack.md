@@ -11,13 +11,25 @@ DomainPack 把地图、行为、数值、经济和文案从引擎固定提交逻
 5. **copy**：字符串到字符串的文案对象，供 Director/简报使用。
 
 ```python
-from world_harness.domain import load_domain_pack, DomainPackError
+from world_harness.host.domain import load_domain_pack, DomainPackError
 try:
     pack = load_domain_pack("domain_pack.json")
 except DomainPackError as exc:
     # exc 的消息包含 map.width、map.places 或 activities[1] 等路径
     raise
 ```
+
+完整示例（即小镇 demo 的 `examples/town/domain_pack.json`，可直接复制改）：
+
+```json
+{"map": {"width": 8, "height": 8, "places": {"shop": [4, 4], "square": [3, 3]}},
+ "activities": ["work", "shop", "social"],
+ "values": {"decision_minutes": 30, "shop_price": 2},
+ "economy": {"items": {"bread": {}}, "recipes": {}},
+ "copy": {"work": "works", "shop": "shops", "social": "meets"}}
+```
+
+加载入口是 `world_harness.host.domain.load_domain_pack`（也经 `world_harness.host` 导出）；不存在 `world_harness.domain` 模块。
 
 ## 钩子清单与职责
 

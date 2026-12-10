@@ -1,3 +1,8 @@
+---
+name: world-harness
+description: 接入确定性的 world-harness 宿主、DomainPack 与小镇示例。
+---
+
 # World Harness 接入 Skill
 
 ## 目标
@@ -43,3 +48,16 @@ python tools/check-baseline.py --help
 ## 新游戏核对顺序
 
 先定位 DomainPack 和 `load_domain_pack`，再定位子类的八个钩子；确认固定操作仍由 `src/world_harness/harness.py` 提供。然后检查 `create_app`、快照适配器和 SSE，确认认知生成发生在 tick 外。最后按门禁顺序保存证据，并复核店铺余额等可复算数字。
+
+## 入口速查（与包现状一致，1.0）
+
+- DomainPack 加载/校验：`from world_harness.host.domain import load_domain_pack, DomainPackError`（无 `world_harness.domain`）。
+- 宿主装配：`from world_harness.host import HostConfig, create_app`；`create_app(harness, config=..., snapshot_store=...)` 装配双时钟、`/healthz`、`/snapshot`、`/events` SSE，快照 store 挂 `app.state.snapshot_store` 并回填 harness。
+- 快照适配器：`world_harness.host` 的 `InMemorySnapshotStore` / `RedisSnapshotAdapter` / `PostgresSnapshotAdapter`。
+- 第二实例参考：`examples/town/`（`VillagerHarness(NPCHarness)` + DomainPack JSON + `create_town_app()` 最小页面）；`PYTHONPATH=src:. python -m examples.town` 一局模拟店铺余额为 2，`examples/town/reference.json` 为参考轨迹。
+- 文档：`docs/quickstart.md`（含国内 pip 镜像源）、`docs/domain-pack.md`。
+
+## 已知限制（如实标注，不掩盖）
+
+- 小镇 demo 无数据库：`Settlement` 的落库阶段为 noop、事件总线锁为内存实现；真实游戏须注入自己的 Settlement 适配器与带锁事件总线。demo 其余部分（DomainPack、钩子、EconomyPlugin 交易、Director 简报、宿主模板）均为真实公开接口。
+- 宿主模板不内置账号/积分/访问统计，只经 `HostConfig.integrations` 预留接入点。

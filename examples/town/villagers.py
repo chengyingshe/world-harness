@@ -1,9 +1,14 @@
 """Public-interface-only town demo: residents, hooks, movement, and trade."""
 from __future__ import annotations
 from dataclasses import dataclass
+from pathlib import Path
+
 from world_harness import NPCHarness
 from world_harness.activity import ActivityDef
 from world_harness.economy import EconomyEngine
+from world_harness.host.domain import load_domain_pack
+
+_PACK_PATH = Path(__file__).with_name('domain_pack.json')
 
 @dataclass(frozen=True)
 class TownPack:
@@ -12,18 +17,18 @@ class TownPack:
     values: dict
     economy_config: dict
     copy: dict
+    activities_config: list
     def activities(self):
-        return [ActivityDef('work'), ActivityDef('shop'), ActivityDef('social')]
+        return [ActivityDef(item['key'] if isinstance(item, dict) else item) for item in self.activities_config]
     def economy(self): return EconomyEngine(self.economy_config)
 
 def town_pack():
+    config = load_domain_pack(_PACK_PATH)
     people = tuple({'id': i, 'name': name, 'profession': job, 'coins': 20,
                     'needs': {'energy': 100}, 'inventory': {}}
                    for i, (name, job) in enumerate((('Aki','baker'),('Bo','carpenter'),('Cleo','teacher'),
                                                      ('Dae','farmer'),('Eli','tailor'),('Faye','grocer')), 1))
-    return TownPack(people, {'width': 8, 'height': 8, 'places': {'shop': [4,4], 'square': [3,3]}},
-                    {'decision_minutes': 30, 'shop_price': 2}, {'items': {'bread': {}}, 'recipes': {}},
-                    {'work': 'works', 'shop': 'shops', 'social': 'meets'})
+    return TownPack(people, config.map, config.values, config.economy, config.copy, config.activities)
 
 class VillagerHarness(NPCHarness):
     def activities(self): return self.pack.activities()
