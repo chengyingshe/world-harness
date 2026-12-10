@@ -30,6 +30,7 @@ world-harness 为模拟类游戏提供世界运行时的通用机制：游戏时
 | `rng` | 确定性随机流与哈希掷骰：`RngService` 只做 `random.Random(seed)` 与 sha256 掷骰，种子字符串格式由宿主提供 |
 | `types` | 共享传输类型（`GameTime`、`Tile`、`Event`、`Snapshot`），应用字段不透明 |
 | `host` | 示例装配：决策协程与独立移动调度双时钟 |
+| `cognition`（可选层） | LLM 网关、Planner / Reflector / Director 与 AgentScope 适配器：认知在 tick 外生成、tick 内只读，预算/审计/限流与模板回退由机制层提供，提示与文案由宿主注入；核心包不依赖它（`pip install world-harness[cognition]`） |
 
 ## 快速开始
 
@@ -112,3 +113,7 @@ returns a shallow copy. The base stores the optional cognition provider for
 host scheduling; it does not invoke external cognition as part of a tick.
 The `economy` module defines production and trading interfaces and an inert
 implementation; it does not implement an exchange or ledger backend.
+
+### Optional cognition layer (0.3)
+
+`world_harness.cognition` adds an optional LLM cognition layer: a JSON gateway with bounded retries, plan/reflection generation with output validation, and a director policy layer (quotas, audit rows without dialogue text, public-context filtering, rate limits, streaming with template fallback). Cognition is generated outside ticks and only read inside them, so deterministic tick trajectories are unaffected. AgentScope is exposed through a lazy optional adapter; the core package imports without it.
