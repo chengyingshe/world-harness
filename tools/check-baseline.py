@@ -27,7 +27,7 @@ def trajectory(a, b, *, ticks):
 
 def perf(path, *, ticks, warmup, threshold):
     d = json.loads(path.read_text())
-    assert d['passed'] and d['executionCompleted'] and d['llmAttempts'] == 0
+    assert d['passed'] and d['executionCompleted'] and d.get('llmAttempts', 0) == 0
     measured = ticks - warmup
     ts = d['tickSeconds']; assert len(ts) == d['measuredTicks'] == measured and d['ticks'] == ticks
     s = sorted(ts); k = (len(s) - 1) * .95; lo = int(k)

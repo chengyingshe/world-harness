@@ -63,7 +63,19 @@ The bilingual web tutorial is published at [world-harness documentation](https:/
 
 ## Adopter and roadmap
 
-**doodle-zoo** is the first production adopter; its domain semantics remain in its adapter layer. The 1.0 line includes the FastAPI host template, the town demo, and integration documentation. Earlier milestones introduced `NPCHarness`, DomainPack, optional cognition, and the economy plugin.
+**The first production adopter keeps its domain semantics in an adapter layer.** The 1.0 line includes the FastAPI host template, the town demo, and integration documentation. Earlier milestones introduced `NPCHarness`, DomainPack, optional cognition, and the economy plugin.
+
+## Local MCP integration
+
+Run `python examples/multi_agent_world.py` to verify a stable multi-agent trajectory, or `python examples/mcp_example.py` for the in-memory host demonstration.
+
+The stdio server is started with:
+
+```bash
+PYTHONPATH=examples python -m world_harness.mcp.server --adapter mcp_example:MemoryHost
+```
+
+The adapter points to a trusted local `HostAdapter` factory. By default it registers only read-only tools: `world.state`, `world.agents`, `world.agent`, `world.trajectory`, and `world.perf`. Pass `--allow-writes` only when needed; `world.command` queues work for a tick boundary and `world.tick` advances the serialized harness.
 
 ## Contributing
 
