@@ -1,0 +1,54 @@
+site_name: world-harness
+site_url: https://chengyingshe.github.io/world-harness/
+repo_url: https://github.com/chengyingshe/world-harness
+repo_name: chengyingshe/world-harness
+docs_dir: docs
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.sections
+    - navigation.tabs
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+plugins:
+  - search
+  - i18n:
+      docs_structure: folder
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: zh
+          name: 简体中文
+          build: true
+nav:
+  - Home: en/index.md
+  - Quickstart: en/quickstart.md
+  - Concepts: en/concepts.md
+  - Tutorials:
+      - Minimal world: en/tutorial/minimal-world.md
+      - NPC harness and DomainPack: en/tutorial/npc-harness.md
+      - MCP integration: en/tutorial/mcp.md
+      - Town demo: en/tutorial/town-demo.md
+  - Reference:
+      - Modules: en/reference/modules.md
+      - Gates: en/reference/gates.md
+markdown_extensions:
+  - admonition
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.tabbed
+  - toc:
+      permalink: true
