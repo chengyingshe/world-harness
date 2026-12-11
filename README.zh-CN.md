@@ -63,7 +63,7 @@ PYTHONPATH=src:. python -m examples.town
 
 ## 采用者与路线图
 
-**doodle-zoo** 是第一个生产采用者；其领域语义保留在适配层。1.0 包含 FastAPI 宿主模板、town demo 和接入文档；更早版本引入了 `NPCHarness`、DomainPack、可选认知层和经济插件。
+**首个生产采用者** 将领域语义保留在适配层。1.1 包含 FastAPI 宿主模板、MCP stdio 服务、town demo 和接入文档；更早版本引入了 `NPCHarness`、DomainPack、可选认知层和经济插件。
 
 ## 贡献
 

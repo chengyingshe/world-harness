@@ -63,7 +63,7 @@ The bilingual web tutorial is published at [world-harness documentation](https:/
 
 ## Adopter and roadmap
 
-**The first production adopter keeps its domain semantics in an adapter layer.** The 1.0 line includes the FastAPI host template, the town demo, and integration documentation. Earlier milestones introduced `NPCHarness`, DomainPack, optional cognition, and the economy plugin.
+**The first production adopter keeps its domain semantics in an adapter layer.** The 1.1 line includes the FastAPI host template, MCP stdio service, town demo, and integration documentation. Earlier milestones introduced `NPCHarness`, DomainPack, optional cognition, and the economy plugin.
 
 ## Local MCP integration
 
