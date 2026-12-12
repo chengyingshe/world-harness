@@ -53,6 +53,10 @@ PYTHONPATH=src:. python -m examples.town
 
 `examples/minimal_world.py` runs a deterministic five-tick world twice and checks that the trajectory hash matches. The town demo exercises `NPCHarness`, DomainPack loading, movement, events, and the economy plugin.
 
+## Skill for extending world-harness
+
+The repository includes a reusable development Skill for extending an agent game with deterministic ticks, snapshots, replay, NPCHarness, DomainPack, and MCP integration. Install it by copying `skills/world-harness` to `~/.claude/skills/` or to the project's `.claude/skills/` directory. Read the references under `skills/world-harness/references/` before implementing a host adapter.
+
 ## MCP and host integration
 
 The optional host layer exposes `HostConfig` and `create_app`, with `/healthz`, `/snapshot`, and an SSE `/events` endpoint. Keep read-only world inspection separate from write operations: queue writes for the next tick boundary, validate them in the host, and let the serialized harness commit them. An MCP adapter can expose those same host capabilities without placing cognition inside a fixed tick.

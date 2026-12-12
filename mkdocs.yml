@@ -33,6 +33,20 @@ plugins:
         - locale: zh
           name: 简体中文
           build: true
+          nav_translations:
+            Home: 首页
+            Quickstart: 快速开始
+            Concepts: 核心概念
+            Tutorials: 教程
+            Minimal world: 最小世界
+            NPC harness and DomainPack: NPCHarness 与 DomainPack
+            MCP integration: MCP 接入
+            Town demo: 小镇示例
+            Reference: 参考
+            Modules: 模块
+            Gates: 门禁
+          theme:
+            language: zh
 nav:
   - Home: en/index.md
   - Quickstart: en/quickstart.md

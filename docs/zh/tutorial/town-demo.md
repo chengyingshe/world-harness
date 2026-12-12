@@ -1,17 +1,17 @@
-# Tutorial: town demo
+# 教程：town 示例
 
-The town demo in `examples/town/` is a small host integration. `town_pack()` loads `domain_pack.json`, creates six generic residents, and returns an immutable `TownPack` configuration. `VillagerHarness` implements activities, destinations, completion events, energy decay, encounters, and an economy through public hooks.
+town demo 位于 `examples/town/`，是一个小型宿主接入。`town_pack()` 加载 `domain_pack.json`，创建六名通用居民，并返回不可变的 `TownPack` 配置。`VillagerHarness` 通过公共钩子实现活动、目的地、完成事件、能量衰减、相遇和经济系统。
 
-Run it with:
+运行：
 
 ```bash
 PYTHONPATH=src:. python -m examples.town
 ```
 
-The output is JSON containing residents, events, and a briefing. The same code and seed produce the same result. To serve the host page:
+输出是包含居民、事件和简报的 JSON。相同代码和 seed 会产生相同结果。要提供宿主页面：
 
 ```bash
 PYTHONPATH=src:. python -m uvicorn examples.town.app:create_town_app --factory --port 8000
 ```
 
-Read `examples/town/villagers.py` alongside this page: it demonstrates how domain policy stays in the adapter while the harness keeps ordering and persistence rules fixed.
+结合本页阅读 `examples/town/villagers.py`：它展示了领域策略如何留在适配器中，而 harness 保持顺序和持久化规则不变。

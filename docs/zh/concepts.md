@@ -1,25 +1,25 @@
-# Core concepts
+# 核心概念
 
-## Deterministic time and ticks
+## 确定性的时间与 tick
 
-`WorldClock` derives game time from an epoch, date zero, rate, and `phase_for_hour`; it does not depend on how often a host calls a tick. `TickEngine.pipeline` runs handlers in the supplied order. A tick should consume a prepared, read-only plan rather than call an external cognition service.
+`WorldClock` 根据纪元、零日期、速率和 `phase_for_hour` 推导游戏时间；它不依赖宿主调用 tick 的频率。`TickEngine.pipeline` 按传入顺序运行 handler。tick 应消费准备好的只读计划，而不是调用外部认知服务。
 
-## Snapshots and round trips
+## 快照与往返
 
-A snapshot is host-owned state passed through `TickContext`. `MemorySnapshotStore` is useful for tests and examples; production hosts can supply an adapter. Save the snapshot after applying the tick, then load it into a new context to verify a round trip.
+快照是通过 `TickContext` 传递、由宿主持有的状态。`MemorySnapshotStore` 适合测试和示例；生产宿主可以提供适配器。在应用 tick 后保存快照，再将其加载到新的 context 中验证往返一致性。
 
-## Events
+## 事件
 
-Handlers append event dictionaries to `ctx.events`. The host decides how to persist and publish them. `EventBus` publishes JSON without embedding domain reactions in the engine.
+handler 将事件字典追加到 `ctx.events`。宿主决定如何持久化和发布事件。`EventBus` 发布 JSON，但不会把领域反应嵌入引擎。
 
-## RNG domains
+## RNG 域
 
-`RngService.stream(domain, key)` creates an isolated deterministic `random.Random`; `roll` provides a stable SHA-256 integer. Use semantic, stable domain/key values rather than global randomness.
+`RngService.stream(domain, key)` 创建隔离且确定性的 `random.Random`；`roll` 提供稳定的 SHA-256 整数。应使用有语义且稳定的 domain/key 值，而不是全局随机性。
 
-## Registry tombstones
+## 注册表墓碑
 
-The registry tracks new IDs, unresolved gaps, pending inactive records, and deleted records. `filter_candidates` removes deleted metadata and deduplicates candidates; a tombstone prevents a removed record from silently returning.
+注册表跟踪新 ID、未解析缺口、待处理非活动记录和已删除记录。`filter_candidates` 会移除已删除的元数据并去重候选项；墓碑可以阻止被移除的记录悄悄返回。
 
-## Commit invariants
+## 提交不变量
 
-`NPCHarness` fixes tick, movement, reconciliation, snapshot save, and publication order. Subclasses implement domain hooks; they must not override fixed operations.
+`NPCHarness` 固定 tick、移动、协调、快照保存和发布顺序。子类实现领域钩子，但不得覆盖固定操作。

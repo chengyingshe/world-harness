@@ -1,8 +1,8 @@
-# Tutorial: a minimal multi-agent world
+# 教程：最小多 agent 世界
 
-This tutorial uses the same public API as `examples/minimal_world.py`, then extends the idea to multiple agents.
+本教程使用与 `examples/minimal_world.py` 相同的公共 API，然后将思路扩展到多个 agent。
 
-## One deterministic agent
+## 一个确定性的 agent
 
 ```python
 import asyncio
@@ -15,11 +15,11 @@ async def main():
 asyncio.run(main())
 ```
 
-Run it with `PYTHONPATH=src:. python -m examples.minimal_world`. The example uses `WorldClock`, `RngService`, `MemorySnapshotStore`, `TickContext`, and `TickEngine.pipeline`.
+使用 `PYTHONPATH=src:. python -m examples.minimal_world` 运行。该示例使用 `WorldClock`、`RngService`、`MemorySnapshotStore`、`TickContext` 和 `TickEngine.pipeline`。
 
-## Add agents and events
+## 添加 agent 和事件
 
-A handler can initialize several records and append one event per movement:
+handler 可以初始化多个记录，并为每次移动追加一个事件：
 
 ```python
 async def move_agents(ctx):
@@ -31,8 +31,8 @@ async def move_agents(ctx):
         ctx.events.append({"type": "moved", "actor": agent_id})
 ```
 
-Pass `(move_agents,)` to `TickEngine.pipeline`. Because each stream has an agent-specific key, adding Bob does not reorder Alice's random stream.
+将 `(move_agents,)` 传给 `TickEngine.pipeline`。由于每个 stream 都有 agent 专属的 key，添加 Bob 不会重新排序 Alice 的随机流。
 
-## Snapshot round-trip
+## 快照往返
 
-After the pipeline, save `ctx.snapshot`. Load it through `MemorySnapshotStore.get()` in a new run and compare the JSON representation. For a production adapter, compare the adapter's version token as well; the host remains responsible for persistence semantics.
+管道运行后保存 `ctx.snapshot`。在新的运行中通过 `MemorySnapshotStore.get()` 加载，并比较 JSON 表示。对于生产适配器，还应比较适配器的版本令牌；持久化语义仍由宿主负责。

@@ -53,6 +53,10 @@ PYTHONPATH=src:. python -m examples.town
 
 `examples/minimal_world.py` 将确定性的五 tick 世界运行两次，并检查轨迹哈希一致。town demo 演示 `NPCHarness`、DomainPack 加载、移动、事件和经济插件。
 
+## 二次开发 Skill
+
+仓库包含一个用于扩展 agent 游戏的开发 Skill，覆盖确定性 tick、快照、回放、NPCHarness、DomainPack 和 MCP 接入。安装方式是将 `skills/world-harness` 复制到 `~/.claude/skills/` 或项目的 `.claude/skills/` 目录。实现宿主适配器前，请先阅读 `skills/world-harness/references/` 下的参考文档。
+
 ## MCP 与宿主接入
 
 可选宿主层提供 `HostConfig` 和 `create_app`，包括 `/healthz`、`/snapshot` 及 SSE `/events`。只读世界检查应与写操作分权：写入排队到下一个 tick 边界，由宿主校验，再由序列化 harness 提交。MCP 适配器可以暴露同一组宿主能力，但不能把认知调用放进固定 tick。
