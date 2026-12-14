@@ -19,6 +19,10 @@ agent 自主游戏真正困难的不是单个 agent 的决策，而是周围的�
 
 ## 架构
 
+![world-harness agent harness 框架设计](docs/assets/architecture.png)
+
+分工即设计：`NPCHarness` 固定世界怎么推进（tick 管线、提交顺序、确定性机制之上的快照/事件协议），宿主决定 agent 怎么想——通过子类钩子和装着地图、数值、文案的 `DomainPack` 配置包。认知层（planner/reflector/director）、经济插件与 FastAPI/MCP 宿主层都是可选的，且始终留在固定 tick 之外。
+
 | 模块 | 职责 |
 | --- | --- |
 | `clock` | 纪元派生的游戏时间；阶段标签由宿主提供 `phase_for_hour`。 |

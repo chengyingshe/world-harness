@@ -19,6 +19,10 @@ The hard part of an agent-led game is not one agent's decision, but the world ar
 
 ## Architecture
 
+![world-harness agent harness framework design](docs/assets/architecture.png)
+
+The split is the design: `NPCHarness` fixes how the world advances (tick pipeline, commit order, snapshot/event protocols over deterministic mechanisms), while the host decides how agents think — through subclass hooks and a `DomainPack` of maps, numbers, and copy. Cognition (planner/reflector/director), the economy plugin, and the FastAPI/MCP host layer are optional and stay outside the fixed tick.
+
 | Module | Responsibility |
 | --- | --- |
 | `clock` | Epoch-derived game time; hosts provide phase labels with `phase_for_hour`. |
